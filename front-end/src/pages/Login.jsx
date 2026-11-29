@@ -248,7 +248,7 @@ export default function Login() {
 
               <div className="ln-or"><span>or</span></div>
 
-              <Link to="/register-company" className="ln-company">
+              <Link to="/pricing" className="ln-company">
                 <FiUserPlus className="ln-company-ico" aria-hidden="true" />
                 <span className="ln-company-text">
                   <b>Add your company here</b>

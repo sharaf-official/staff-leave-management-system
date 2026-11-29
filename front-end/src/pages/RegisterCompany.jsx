@@ -1,18 +1,21 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import {
   FiArrowLeft, FiArrowRight, FiCheck, FiCheckCircle, FiAlertCircle, FiMail, FiBriefcase, FiUser, FiUsers,
-  FiClipboard, FiCopy, FiMessageCircle,
+  FiClipboard, FiCopy, FiMessageCircle, FiCreditCard,
 } from "react-icons/fi";
 import Logo from "../components/Logo";
 import { api } from "../api";
+import PlanPicker from "../components/PlanPicker";
+import { PLANS, getPlan, formatPrice, perMonth } from "../data/plans";
 
-const steps = [
-  { label: "Company", icon: FiBriefcase },
-  { label: "Admin", icon: FiUser },
-  { label: "Manager", icon: FiUsers },
-  { label: "Review", icon: FiClipboard },
-];
+const STEP_DEFS = {
+  company: { label: "Company", icon: FiBriefcase },
+  admin: { label: "Admin", icon: FiUser },
+  manager: { label: "Manager", icon: FiUsers },
+  plan: { label: "Plan", icon: FiCreditCard },
+  review: { label: "Review", icon: FiClipboard },
+};
 const industries = ["Technology", "Retail", "Manufacturing", "Education", "Healthcare", "Finance", "Hospitality", "Construction", "Other"];
 const sizes = ["1-10", "11-50", "51-200", "201-500", "500+"];
 const emailOk = (v) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.trim());
@@ -42,7 +45,15 @@ Temporary password: ${c.tempPassword}
 You must change this password the first time you sign in. It is valid for 7 days.`;
 
 export default function RegisterCompany() {
+  const [params] = useSearchParams();
+  // coming from the pricing page (?plan=plus) means the plan is already chosen, so the Plan step is skipped
+  const planFromLink = PLANS.some((p) => p.id === params.get("plan"));
+  const [plan, setPlan] = useState(planFromLink ? params.get("plan") : "basic");
+  const keys = planFromLink ? ["company", "admin", "manager", "review"] : ["company", "admin", "manager", "plan", "review"];
+  const steps = keys.map((k) => STEP_DEFS[k]);
+  const last = keys.length - 1;
   const [step, setStep] = useState(0);
+  const key = keys[step];
   const [errors, setErrors] = useState({});
   const [formError, setFormError] = useState("");
   const [confirm, setConfirm] = useState(false);
@@ -109,7 +120,8 @@ export default function RegisterCompany() {
     if (!confirm) return setFormError("Please confirm that the details are correct.");
     setSaving(true);
     try {
-const res = await api("/auth/register-company", { method: "POST", body: { company, admin, manager, sendEmails } });      setResult(res);
+const res = await api("/auth/register-company", { method: "POST", body: { company, admin, manager, plan, sendEmails } });
+      setResult(res);
     } catch (err) {
       setFormError(err.message);
       setStep(stepForError(err.message));
@@ -147,7 +159,9 @@ const res = await api("/auth/register-company", { method: "POST", body: { compan
 
   /* ---------- success ---------- */
   if (result) {
-    const allEmailed = result.credentials.length === 0;
+    const credentials = result.credentials || [];
+    const recipients = result.recipients || [];
+    const allEmailed = credentials.length === 0;
     return (
       <div className="lg-page rc-page">
         {shapes}
@@ -163,7 +177,7 @@ const res = await api("/auth/register-company", { method: "POST", body: { compan
               </p>
             </div>
             <ul className="rc-sent">
-              {result.recipients.map((r) => (
+              {recipients.map((r) => (
                 <li key={r.email}>
                   <FiMail />
                   <span>
@@ -182,7 +196,7 @@ const res = await api("/auth/register-company", { method: "POST", body: { compan
                 </p>
                 <details className="rc-preview" open>
                   <summary>Login details to share</summary>
-                  {result.credentials.map((c) => (
+                  {credentials.map((c) => (
                     <div className="rc-mail" key={c.email}>
                       <b>{c.role}: {c.name}</b>
                       <small>{c.email}</small>
@@ -225,6 +239,12 @@ const res = await api("/auth/register-company", { method: "POST", body: { compan
           {brand}
           <span className="lg-eyebrow">Register your company</span>
           <h1>Set up Leave Nest</h1>
+          {planFromLink && (
+            <div className="pr-banner">
+              <span>Selected plan: <b>{getPlan(plan).name}</b> · {getPlan(plan).price === 0 ? "Free" : `${formatPrice(getPlan(plan).price)} / year`}</span>
+              <Link to="/pricing">Change plan</Link>
+            </div>
+          )}
 
           <ol className="rc-steps" aria-label="Registration progress">
             {steps.map((s, i) => (
@@ -286,7 +306,14 @@ const res = await api("/auth/register-company", { method: "POST", body: { compan
             </div>
           )}
 
-          {step === 3 && (
+          {key === "plan" && (
+            <div className="rc-grid">
+              <p className="lg-hint rc-wide">Choose a plan for {company.name || "your company"}. Plans are billed yearly and you can change later.</p>
+              <div className="rc-wide"><PlanPicker value={plan} onChange={setPlan} /></div>
+            </div>
+          )}
+
+          {key === "review" && (
             <div className="rc-review">
               <section><h3>Company</h3>
                 <p><b>{company.name}</b></p>
@@ -295,6 +322,9 @@ const res = await api("/auth/register-company", { method: "POST", body: { compan
                 <p>{company.phone} · {company.email}</p></section>
               <section><h3>Admin</h3><p><b>{admin.name}</b></p><p>{admin.email}</p></section>
               <section><h3>Manager</h3><p><b>{manager.name}</b> · {manager.department}</p><p>{manager.email}</p></section>
+              <section><h3>Plan</h3>
+                <p><b>{getPlan(plan).name}</b> · {getPlan(plan).price === 0 ? "Free" : `${formatPrice(getPlan(plan).price)} / year`}</p>
+                {getPlan(plan).price > 0 && <p>{getPlan(plan).trialDays}-day free trial · {perMonth(getPlan(plan).price)}</p>}</section>
 
               <label className="lg-check">
                 <input type="checkbox" checked={sendEmails} onChange={(e) => setSendEmails(e.target.checked)} />
@@ -311,9 +341,9 @@ const res = await api("/auth/register-company", { method: "POST", body: { compan
             {step > 0 ? (
               <button type="button" className="rc-back" onClick={() => { setStep(step - 1); setFormError(""); }}><FiArrowLeft /> Back</button>
             ) : (
-              <Link to="/login" className="rc-back"><FiArrowLeft /> Back to sign in</Link>
+              <Link to={planFromLink ? "/pricing" : "/login"} className="rc-back"><FiArrowLeft /> {planFromLink ? "Back to plans" : "Back to sign in"}</Link>
             )}
-            {step < 3 ? (
+            {step < last ? (
               <button type="button" className="lg-submit rc-next" onClick={next}>Continue <FiArrowRight className="lg-arrow" /></button>
             ) : (
               <button type="button" className="lg-submit rc-next" onClick={submit} disabled={saving}>

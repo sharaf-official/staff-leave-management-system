@@ -6,6 +6,7 @@ import ProtectedRoute from "./routes/ProtectedRoute";
 import Login from "./pages/Login";
 import FirstLogin from "./pages/FirstLogin";
 import RegisterCompany from "./pages/RegisterCompany";
+import Pricing from "./pages/Pricing";
 import Dashboard from "./pages/Dashboard";
 import ApplyLeave from "./pages/ApplyLeave";
 import History from "./pages/History";
@@ -36,6 +37,7 @@ export default function App() {
       <Route path="/login" element={<Login />} />
       <Route path="/first-login" element={<FirstLogin />} />
       <Route path="/register-company" element={<RegisterCompany />} />
+      <Route path="/pricing" element={<Pricing />} />
 
       {/* signed-in pages (inside the app layout) */}
       <Route element={<ProtectedRoute><Layout /></ProtectedRoute>}>
