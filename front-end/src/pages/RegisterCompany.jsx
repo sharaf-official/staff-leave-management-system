@@ -2,11 +2,13 @@ import { useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import {
   FiArrowLeft, FiArrowRight, FiCheck, FiCheckCircle, FiAlertCircle, FiMail, FiBriefcase, FiUser, FiUsers,
-  FiClipboard, FiCopy, FiMessageCircle, FiCreditCard,
+  FiClipboard, FiCopy, FiMessageCircle, FiCreditCard, FiLock,
 } from "react-icons/fi";
 import Logo from "../components/Logo";
 import { api } from "../api";
 import PlanPicker from "../components/PlanPicker";
+import PaymentStep from "../components/PaymentStep";
+import { emptyPay, validatePay, payPayload, fmtDate } from "../data/payment";
 import { PLANS, getPlan, formatPrice, perMonth } from "../data/plans";
 
 const STEP_DEFS = {
@@ -15,6 +17,7 @@ const STEP_DEFS = {
   manager: { label: "Manager", icon: FiUsers },
   plan: { label: "Plan", icon: FiCreditCard },
   review: { label: "Review", icon: FiClipboard },
+  payment: { label: "Payment", icon: FiLock },
 };
 const industries = ["Technology", "Retail", "Manufacturing", "Education", "Healthcare", "Finance", "Hospitality", "Construction", "Other"];
 const sizes = ["1-10", "11-50", "51-200", "201-500", "500+"];
@@ -49,7 +52,14 @@ export default function RegisterCompany() {
   // coming from the pricing page (?plan=plus) means the plan is already chosen, so the Plan step is skipped
   const planFromLink = PLANS.some((p) => p.id === params.get("plan"));
   const [plan, setPlan] = useState(planFromLink ? params.get("plan") : "basic");
-  const keys = planFromLink ? ["company", "admin", "manager", "review"] : ["company", "admin", "manager", "plan", "review"];
+  // Plan -> Register -> Review -> Payment (paid plans only) -> Success
+  const paid = getPlan(plan).price > 0;
+  const keys = [
+    "company", "admin", "manager",
+    ...(planFromLink ? [] : ["plan"]),
+    "review",
+    ...(paid ? ["payment"] : []),
+  ];
   const steps = keys.map((k) => STEP_DEFS[k]);
   const last = keys.length - 1;
   const [step, setStep] = useState(0);
@@ -66,6 +76,7 @@ export default function RegisterCompany() {
   });
   const [admin, setAdmin] = useState({ name: "", email: "", phone: "" });
   const [manager, setManager] = useState({ name: "", email: "", department: "" });
+  const [pay, setPay] = useState(emptyPay);
 
   // field -> error key (admin/manager fields share names with company, so they use prefixed error keys)
   const bind = (state, setState, prefix = "") => (e) => {
@@ -100,7 +111,9 @@ export default function RegisterCompany() {
   const next = () => {
     const e = validate(step);
     if (Object.keys(e).length) return setErrors(e);
+    if (key === "review" && !confirm) return setFormError("Please confirm that the details are correct.");
     setErrors({});
+    setFormError("");
     setStep(step + 1);
   };
 
@@ -118,13 +131,19 @@ export default function RegisterCompany() {
   const submit = async () => {
     if (saving) return;
     if (!confirm) return setFormError("Please confirm that the details are correct.");
+    if (paid) {
+      const pe = validatePay(pay);
+      if (Object.keys(pe).length) return setErrors(pe);
+    }
     setSaving(true);
     try {
-const res = await api("/auth/register-company", { method: "POST", body: { company, admin, manager, plan, sendEmails } });
+      const body = { company, admin, manager, plan, sendEmails, ...(paid ? { payment: payPayload(pay) } : {}) };
+      const res = await api("/auth/register-company", { method: "POST", body });
       setResult(res);
     } catch (err) {
       setFormError(err.message);
       setStep(stepForError(err.message));
+      setErrors({});
     } finally {
       setSaving(false);
     }
@@ -176,6 +195,19 @@ const res = await api("/auth/register-company", { method: "POST", body: { compan
                   : "The company, admin and manager accounts were created for:"}
               </p>
             </div>
+            {result.payment && (
+              <div className="rc-receipt">
+                <h3>Receipt · {result.payment.invoiceNo}</h3>
+                <div><span>Plan</span><span>{getPlan(result.payment.plan).name} (yearly)</span></div>
+                <div><span>Payment method</span><span>{result.payment.methodLabel}</span></div>
+                <div><span>Valid until</span><span>{fmtDate(result.payment.validUntil)}</span></div>
+                <div className="tot"><span>Paid today</span><span>{formatPrice(result.payment.amount)}</span></div>
+              </div>
+            )}
+            {!result.payment && result.plan && (
+              <p className="lg-hint">Plan: <b>{getPlan(result.plan).name}</b> (free).</p>
+            )}
+
             <ul className="rc-sent">
               {recipients.map((r) => (
                 <li key={r.email}>
@@ -324,7 +356,7 @@ const res = await api("/auth/register-company", { method: "POST", body: { compan
               <section><h3>Manager</h3><p><b>{manager.name}</b> · {manager.department}</p><p>{manager.email}</p></section>
               <section><h3>Plan</h3>
                 <p><b>{getPlan(plan).name}</b> · {getPlan(plan).price === 0 ? "Free" : `${formatPrice(getPlan(plan).price)} / year`}</p>
-                {getPlan(plan).price > 0 && <p>{getPlan(plan).trialDays}-day free trial · {perMonth(getPlan(plan).price)}</p>}</section>
+                {getPlan(plan).price > 0 && <p>Billed once for the year · {perMonth(getPlan(plan).price)}</p>}</section>
 
               <label className="lg-check">
                 <input type="checkbox" checked={sendEmails} onChange={(e) => setSendEmails(e.target.checked)} />
@@ -337,6 +369,10 @@ const res = await api("/auth/register-company", { method: "POST", body: { compan
             </div>
           )}
 
+          {key === "payment" && (
+            <PaymentStep plan={plan} pay={pay} setPay={setPay} errors={errors} setErrors={setErrors} companyName={company.name} />
+          )}
+
           <div className="rc-nav">
             {step > 0 ? (
               <button type="button" className="rc-back" onClick={() => { setStep(step - 1); setFormError(""); }}><FiArrowLeft /> Back</button>
@@ -344,10 +380,10 @@ const res = await api("/auth/register-company", { method: "POST", body: { compan
               <Link to={planFromLink ? "/pricing" : "/login"} className="rc-back"><FiArrowLeft /> {planFromLink ? "Back to plans" : "Back to sign in"}</Link>
             )}
             {step < last ? (
-              <button type="button" className="lg-submit rc-next" onClick={next}>Continue <FiArrowRight className="lg-arrow" /></button>
+              <button type="button" className="lg-submit rc-next" onClick={next}>{key === "review" ? "Continue to payment" : "Continue"} <FiArrowRight className="lg-arrow" /></button>
             ) : (
               <button type="button" className="lg-submit rc-next" onClick={submit} disabled={saving}>
-                {saving ? "Registering..." : <>Register company <FiCheck /></>}
+                {saving ? "Registering..." : key === "payment" ? <>Pay {formatPrice(getPlan(plan).price)} <FiCheck /></> : <>Register company <FiCheck /></>}
               </button>
             )}
           </div>

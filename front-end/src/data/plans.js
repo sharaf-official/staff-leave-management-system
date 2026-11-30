@@ -1,6 +1,8 @@
 // Single source of truth for the three Leave Nest plans.
 // Prices are per YEAR in LKR. Change a price or feature here and every page updates.
 
+export const PLAN_ORDER = ["basic", "plus", "premium"];
+
 export const PLANS = [
   {
     id: "basic",
@@ -14,11 +16,10 @@ export const PLANS = [
       "Up to 10 employees",
       "Admin, Manager and Employee roles",
       "Apply, approve and reject leave",
-      "3 leave types (Annual, Sick, Casual)",
-      "Up to 3 departments",
+      "Leave history and dashboard summary",
+      "Employees, departments and leave types",
       "Company holidays calendar",
       "In-app notifications",
-      "Basic summary report",
       "Community support",
     ],
   },
@@ -27,17 +28,16 @@ export const PLANS = [
     name: "Plus",
     tagline: "For growing companies",
     price: 7900,
-    trialDays: 14,
+    trialDays: 0,
     badge: "Most popular",
     limits: { employees: 50, leaveTypes: 10, departments: 10 },
     features: [
       "Up to 50 employees",
       "Everything in Basic",
-      "Up to 10 custom leave types",
-      "Up to 10 departments",
       "Company announcements",
       "Email invitations and email outbox",
-      "Department-wise reports",
+      "Leave reports",
+      "Up to 10 leave types and departments",
       "Email support",
     ],
   },
@@ -46,37 +46,59 @@ export const PLANS = [
     name: "Premium",
     tagline: "For large organisations",
     price: 14900,
-    trialDays: 14,
+    trialDays: 0,
     badge: "Best value",
     limits: { employees: Infinity, leaveTypes: Infinity, departments: Infinity },
     features: [
       "Unlimited employees",
       "Everything in Plus",
+      "Reports with PDF export",
       "Unlimited leave types and departments",
-      "Advanced reports with PDF / CSV export",
       "Priority support",
       "Early access to new features",
     ],
   },
 ];
 
+// Pages that are locked on lower plans. Value = the lowest plan that unlocks it.
+export const FEATURE_PLAN = {
+  announcements: "plus",
+  outbox: "plus",
+  reports: "plus",
+};
+
+export const FEATURE_LABEL = {
+  announcements: "Announcements",
+  outbox: "Email Outbox",
+  reports: "Reports",
+};
+
 // rows for the comparison table: [label, basic, plus, premium]  (true / false / text)
 export const COMPARE = [
   ["Employees", "Up to 10", "Up to 50", "Unlimited"],
   ["Roles (Admin, Manager, Employee)", true, true, true],
   ["Apply, approve and reject leave", true, true, true],
-  ["Leave types", "3", "Up to 10 custom", "Unlimited"],
-  ["Departments", "3", "10", "Unlimited"],
+  ["Leave history and dashboard", true, true, true],
+  ["Departments and leave types", "3 each", "10 each", "Unlimited"],
   ["Holidays calendar", true, true, true],
+  ["In-app notifications", true, true, true],
   ["Announcements", false, true, true],
-  ["Notifications", "In-app", "In-app + email", "In-app + email"],
   ["Email invitations and outbox", false, true, true],
-  ["Reports", "Basic summary", "Department reports", "Advanced + PDF / CSV"],
+  ["Leave reports", false, true, true],
+  ["Reports PDF export", false, false, true],
   ["Support", "Community", "Email", "Priority"],
-  ["Free trial", "-", "14 days", "14 days"],
+  ["Billing", "Free", "Yearly", "Yearly"],
 ];
 
 export const getPlan = (id) => PLANS.find((p) => p.id === id) || PLANS[0];
+
+export const rank = (id) => Math.max(0, PLAN_ORDER.indexOf(id));
+
+// can a company on `planId` open this feature?
+export const planAllows = (planId, feature) => {
+  const need = FEATURE_PLAN[feature];
+  return !need || rank(planId) >= rank(need);
+};
 
 export const formatPrice = (n) => (n === 0 ? "Free" : `LKR ${n.toLocaleString("en-US")}`);
 

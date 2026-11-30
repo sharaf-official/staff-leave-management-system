@@ -14,7 +14,7 @@ const HOW = [
 ];
 
 const PERKS = [
-  [FiClock, "14-day free trial", "On Plus and Premium"],
+  [FiClock, "One yearly price", "No hidden fees"],
   [FiRefreshCw, "Change anytime", "Upgrade or downgrade"],
   [FiShield, "Secure by design", "Role-based access"],
   [FiHeadphones, "Friendly support", "From Sri Lanka"],
@@ -22,7 +22,7 @@ const PERKS = [
 
 const FAQ = [
   ["Is the Basic plan really free?", "Yes. Basic is free forever for teams of up to 10 employees. You can upgrade whenever your company grows."],
-  ["How does billing work?", "Plans are billed once per year. Plus and Premium start with a 14-day free trial, so you can try everything first."],
+  ["How does billing work?", "Plans are billed once per year. Basic is free forever, and Plus and Premium are paid once for the whole year."],
   ["Can I change my plan later?", "Yes. An admin can upgrade or downgrade from the Billing page at any time."],
   ["Which payment methods are supported?", "Card, bank transfer and mobile wallet. In this project the payment screen is a demonstration only and no real money is charged."],
 ];
@@ -43,7 +43,7 @@ export default function Pricing() {
         <section className="pr-hero">
           <span className="pr-pill">Simple yearly pricing</span>
           <h1>Pick the plan that <span>fits your team</span></h1>
-          <p>Start free and upgrade when you grow. One yearly price, no hidden fees, and a 14-day free trial on paid plans.</p>
+          <p>Start free and upgrade when you grow. One yearly price and no hidden fees.</p>
           <ol className="pr-how">
             {HOW.map(([n, t, d]) => (
               <li key={n}><b>{n}</b><span><strong>{t}</strong><small>{d}</small></span></li>
@@ -80,7 +80,7 @@ export default function Pricing() {
                 </ul>
 
                 <Link to={`/register-company?plan=${p.id}`} className="pr-btn">
-                  {p.price === 0 ? "Start for free" : `Start ${p.trialDays}-day trial`} <FiArrowRight />
+                  {p.price === 0 ? "Start for free" : `Get ${p.name}`} <FiArrowRight />
                 </Link>
               </article>
             );
@@ -131,9 +131,9 @@ export default function Pricing() {
           <p>Register your company in about two minutes. Start on Basic and upgrade whenever you like.</p>
           <div className="pr-cta-btns">
             <Link to="/register-company?plan=basic" className="pr-btn white">Start for free <FiArrowRight /></Link>
-            <Link to="/register-company?plan=plus" className="pr-btn ghost">Try Plus free for 14 days</Link>
+            <Link to="/register-company?plan=plus" className="pr-btn ghost">Get Plus</Link>
           </div>
-          <small className="pr-cta-note">No credit card needed to start · Upgrade or downgrade anytime</small>
+          <small className="pr-cta-note">Basic is free forever, no card needed · Upgrade anytime</small>
         </section>
 
         <footer className="pr-footer">
