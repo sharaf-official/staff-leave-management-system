@@ -2,18 +2,22 @@ import { useEffect, useRef, useState } from "react";
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import {
   FiGrid, FiPlusCircle, FiClock, FiCheckSquare, FiUsers, FiBriefcase, FiTag, FiBarChart2,
-  FiLogOut, FiMenu, FiUser, FiMoon, FiSun, FiMail, FiSettings, FiVolume2, FiCalendar,
+  FiLogOut, FiMenu, FiUser, FiMoon, FiSun, FiMail, FiSettings, FiVolume2, FiCalendar, FiCreditCard, FiLock,
 
 } from "react-icons/fi";
 import { useAuth } from "../context/AuthContext";
 import NotificationBell from "./NotificationBell";
 import { applyTheme, getTheme } from "../utils/theme";
 import { getAvatar } from "../utils/avatar";
+import { planAllows } from "../data/plans";
 
 const profileLink = { to: "/profile", label: "My Profile", icon: <FiUser /> };
 const outboxLink = { to: "/outbox", label: "Email Outbox", icon: <FiMail /> };
 const announceLink = { to: "/announcements", label: "Announcements", icon: <FiVolume2 /> };
 const holidayLink = { to: "/holidays", label: "Holidays", icon: <FiCalendar /> };
+
+// pages that need a paid plan: show a small lock when the company's plan does not include them
+const LOCK_FEATURE = { "/announcements": "announcements", "/outbox": "outbox", "/reports": "reports" };
 
 const menus = {
   employee: [
@@ -43,6 +47,7 @@ const menus = {
     { to: "/leave-types", label: "Leave Types", icon: <FiTag /> },
     { to: "/reports", label: "Reports", icon: <FiBarChart2 /> },
     { to: "/company", label: "Company", icon: <FiSettings /> },
+    { to: "/billing", label: "Billing & Plan", icon: <FiCreditCard /> },
     announceLink,
     holidayLink,
     outboxLink,
@@ -134,11 +139,16 @@ export default function Layout() {
           <img className="brand-img" src="/logo-full.png" alt="Leave Nest" />
         </div>
         <nav aria-label="Main navigation">
-          {menus[user.role].map((m) => (
-            <NavLink key={m.to} to={m.to} onClick={() => setOpen(false)}>
-              {m.icon} {m.label}
-            </NavLink>
-          ))}
+          {menus[user.role].map((m) => {
+            const feature = LOCK_FEATURE[m.to];
+            const locked = feature && !planAllows(user.plan || "basic", feature);
+            return (
+              <NavLink key={m.to} to={m.to} onClick={() => setOpen(false)}>
+                {m.icon} {m.label}
+                {locked && <FiLock className="nav-lock" aria-label="Not on your plan" />}
+              </NavLink>
+            );
+          })}
         </nav>
 
         <div className="side-foot">

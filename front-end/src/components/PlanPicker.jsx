@@ -27,7 +27,7 @@ export default function PlanPicker({ value, onChange }) {
               </span>
               <small>
                 {p.tagline}. {p.limits.employees === Infinity ? "Unlimited" : `Up to ${p.limits.employees}`} employees.
-                {p.price > 0 && ` ${perMonth(p.price)}.`}
+                {p.price > 0 && ` ${p.trialDays}-day free trial, ${perMonth(p.price)}.`}
               </small>
             </span>
           </button>

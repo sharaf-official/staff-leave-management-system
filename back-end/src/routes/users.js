@@ -4,6 +4,7 @@ import crypto from "crypto";
 import { pool } from "../db.js";
 import { requireAuth, requireRole } from "../middleware/auth.js";
 import { deliver } from "../mailer.js";
+import { requirePlan, limitError } from "../plans.js";
 
 export const outboxRouter = Router();
 const router = Router();
@@ -70,6 +71,9 @@ router.post("/", requireRole("admin"), async (req, res) => {
   if (d.role === "employee" && !d.managerId)
     return res.status(400).json({ message: "Select a reporting manager." });
 
+  const planMsg = await limitError(req.auth.companyId, "employees");
+  if (planMsg) return res.status(403).json({ code: "PLAN_LIMIT", message: planMsg });
+
   const [dup] = await pool.query("SELECT id FROM users WHERE email = ?", [email]);
   if (dup.length) return res.status(409).json({ message: "This email is already registered." });
 
@@ -132,7 +136,7 @@ router.post("/:id/resend", requireRole("admin"), async (req, res) => {
 });
 
 // email outbox
-outboxRouter.get("/", async (req, res) => {
+outboxRouter.get("/", requirePlan("outbox"), async (req, res) => {
   const isAdmin = req.auth.role === "admin";
   const [rows] = isAdmin
     ? await pool.query("SELECT * FROM email_log WHERE company_id=? ORDER BY id DESC LIMIT 200", [req.auth.companyId])
@@ -142,9 +146,9 @@ outboxRouter.get("/", async (req, res) => {
   });
 });
 
-outboxRouter.delete("/", requireRole("admin"), async (req, res) => {
+outboxRouter.delete("/", requireRole("admin"), requirePlan("outbox"), async (req, res) => {
   await pool.query("DELETE FROM email_log WHERE company_id=?", [req.auth.companyId]);
-  res.json({ ok: true, tempPassword: temp });
+  res.json({ ok: true });
 });
 
 export default router;

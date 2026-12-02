@@ -1,0 +1,60 @@
+/* Billing & Plan page (bl-*). Uses the app's .card / .btn so it follows light and dark theme. */
+.bl-wrap{max-width:900px;margin:0 auto;display:grid;gap:18px;animation:blUp .5s ease both}
+.bl-wrap>*{min-width:0}
+.bl-pad{padding:22px}
+.bl-head h1{margin:0;font-size:1.6rem}
+.bl-head p,.bl-sub{margin:4px 0 0;color:var(--muted)}
+.bl-alert,.bl-error{display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border-radius:12px;font-weight:600;font-size:.9rem;background:rgba(239,68,68,.12);border:1px solid rgba(239,68,68,.4);color:#ef4444}
+.bl-alert svg,.bl-error svg{flex:none;margin-top:2px}
+.bl-current,.bl-change,.bl-history{padding:22px}
+.bl-current h2,.bl-change h2,.bl-history h2{margin:0;display:flex;align-items:center;gap:10px;font-size:1.25rem}
+.bl-cur-top{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.bl-cur-top small{color:var(--muted);text-transform:uppercase;letter-spacing:.08em;font-size:.72rem}
+.bl-cur-top p{margin:2px 0 0;color:var(--muted)}
+.bl-pill{margin-left:6px;padding:3px 11px;border-radius:99px;font-size:.7rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;background:var(--primary-light);color:var(--primary)}
+.bl-cur-price{text-align:right}
+.bl-cur-price b{display:block;font-size:1.8rem;line-height:1.1}
+.bl-cur-price span,.bl-cur-price small{display:block;color:var(--muted);font-size:.85rem;text-transform:none;letter-spacing:0}
+.bl-usage{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:20px 0 12px}
+.bl-use-top{display:flex;justify-content:space-between;gap:8px;font-size:.88rem;margin-bottom:6px}
+.bl-use-top span{color:var(--muted)}
+.bl-bar{height:8px;border-radius:99px;background:var(--primary-light);overflow:hidden}
+.bl-bar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#3b82f6,#06b6d4);transition:width .8s cubic-bezier(.3,.9,.3,1)}
+.bl-bar i.hot{background:linear-gradient(90deg,#f59e0b,#ef4444)}
+.bl-link{display:inline-flex;align-items:center;gap:6px;margin-top:6px;font-weight:600;font-size:.9rem;color:var(--primary);text-decoration:none}
+.bl-link:hover{text-decoration:underline}
+.bl-dark{margin-top:16px;padding:16px;border-radius:16px;color:#e8efff;background:linear-gradient(170deg,#101b3d,#0a1230);border:1px solid rgba(90,140,240,.3);display:grid;gap:14px}
+.bl-dark .bl-error{background:rgba(239,68,68,.18);color:#fecaca}
+.bl-pay{animation:blUp .4s ease both}
+.bl-note{margin:0;font-size:.88rem;color:#b8cdfa;line-height:1.6}
+.bl-actions{display:flex;justify-content:flex-end;margin-top:16px}
+.bl-actions .btn{display:inline-flex;align-items:center;gap:8px}
+.bl-actions .btn:disabled{opacity:.55;cursor:not-allowed}
+.bl-table{overflow-x:auto;margin-top:12px}
+.bl-table table{width:100%;border-collapse:collapse;font-size:.9rem}
+.bl-table th,.bl-table td{padding:11px 10px;text-align:left;border-bottom:1px solid var(--border,rgba(128,128,128,.25));white-space:nowrap}
+.bl-table th{font-size:.72rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+.bl-ok{padding:3px 10px;border-radius:99px;font-size:.75rem;font-weight:700;text-transform:capitalize;background:rgba(16,185,129,.15);color:#10b981}
+.bl-done{max-width:480px;margin:30px auto;padding:30px 22px;text-align:center;display:grid;gap:12px;justify-items:center}
+.bl-done h2{margin:0}
+.bl-done p{margin:0;color:var(--muted)}
+.bl-done-ico{width:64px;height:64px;border-radius:50%;display:grid;place-items:center;font-size:1.8rem;color:#10b981;background:rgba(16,185,129,.15);animation:blPop .5s cubic-bezier(.3,1.5,.5,1) both}
+.bl-receipt{width:100%;display:grid;gap:8px;padding:14px 16px;border-radius:14px;border:1px solid var(--border,rgba(128,128,128,.3));text-align:left;font-size:.92rem}
+.bl-receipt div{display:flex;justify-content:space-between;gap:12px}
+.bl-receipt span{color:var(--muted)}
+.bl-receipt .tot{padding-top:8px;border-top:1px dashed var(--border,rgba(128,128,128,.4));font-weight:700}
+.bl-done .btn{display:inline-flex;align-items:center;gap:8px}
+@keyframes blUp{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+@keyframes blPop{from{transform:scale(.3);opacity:0}to{transform:none;opacity:1}}
+@media(max-width:700px){
+  .bl-usage{grid-template-columns:minmax(0,1fr)}
+  .bl-cur-price{text-align:left}
+  .bl-current,.bl-change,.bl-history{padding:16px}
+  .bl-actions .btn{width:100%;justify-content:center}
+  .bl-table table,.bl-table thead,.bl-table tbody,.bl-table tr,.bl-table td{display:block}
+  .bl-table thead{display:none}
+  .bl-table tr{padding:10px 0;border-bottom:1px solid var(--border,rgba(128,128,128,.3))}
+  .bl-table td{border:0;padding:4px 0;white-space:normal;display:flex;justify-content:space-between;gap:12px}
+  .bl-table td::before{content:attr(data-label);color:var(--muted);font-size:.78rem}
+}
+@media(prefers-reduced-motion:reduce){.bl-wrap,.bl-pay,.bl-done-ico{animation:none}}

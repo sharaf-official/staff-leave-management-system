@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { pool } from "../db.js";
 import { requireAuth, requireRole } from "../middleware/auth.js";
+import { limitError } from "../plans.js";
 
 const router = Router();
 router.use(requireAuth);
@@ -27,6 +28,8 @@ router.post("/", requireRole("admin"), async (req, res) => {
   if (name.length < 2) return res.status(400).json({ message: "Department name must be at least 2 characters." });
   const [dup] = await pool.query("SELECT id FROM departments WHERE company_id = ? AND name = ?", [req.auth.companyId, name]);
   if (dup.length) return res.status(409).json({ message: "This department already exists." });
+  const planMsg = await limitError(req.auth.companyId, "departments");
+  if (planMsg) return res.status(403).json({ code: "PLAN_LIMIT", message: planMsg });
   await pool.query("INSERT INTO departments (company_id, name) VALUES (?, ?)", [req.auth.companyId, name]);
   res.status(201).json({ ok: true });
 });

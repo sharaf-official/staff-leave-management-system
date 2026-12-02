@@ -11,8 +11,15 @@ const icons = {
 // notification type from the server -> icon style
 const look = { approved: "success", rejected: "danger", leave_request: "info", cancelled: "info" };
 
+// The database stores UTC and the API sends "2026-12-01 17:48:30" with no zone.
+// Add "Z" so the browser reads it as UTC, otherwise Sri Lanka (UTC+5:30) shows "5 h ago" for a new item.
+const toDate = (value) => {
+  const v = String(value);
+  return new Date(/[zZ]|[+-]\d\d:?\d\d$/.test(v) ? v : `${v.replace(" ", "T")}Z`);
+};
+
 const ago = (value) => {
-  const t = new Date(String(value).replace(" ", "T")).getTime();
+  const t = toDate(value).getTime();
   if (Number.isNaN(t)) return "";
   const s = Math.max(0, Math.floor((Date.now() - t) / 1000));
   if (s < 60) return "Just now";

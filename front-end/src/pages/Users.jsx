@@ -134,7 +134,13 @@ export default function Users() {
       setModal(null);
       await load();
     } catch (err) {
-      setErrors(modal.mode === "add" && err.status === 409 ? { email: err.message } : { name: err.message });
+      if (err.status === 403) {
+        // plan limit reached (Basic 10 / Plus 50 employees)
+        setModal(null);
+        notify(err.message);
+      } else {
+        setErrors(modal.mode === "add" && err.status === 409 ? { email: err.message } : { name: err.message });
+      }
     } finally {
       setSaving(false);
     }
@@ -204,17 +210,17 @@ export default function Users() {
             <tbody>
               {rows.map((p) => (
                 <tr key={p.id}>
-                  <td>
+                  <td data-label="Name">
                     <div className="ue-name">
                       <span className="ue-av">{p.name.split(" ").map((n) => n[0]).slice(0, 2).join("")}</span>
                       <div><b>{p.name}</b><small>{p.email}</small></div>
                     </div>
                   </td>
-                  <td><span className={`role-badge role-${p.role}`}>{p.role}</span></td>
-                  <td>{p.department || "-"}</td>
-                  <td>{p.managerId ? nameOf(p.managerId) : "-"}</td>
-                  <td><span className={`ue-chip ue-${p.status}`}>{statusText[p.status]}</span></td>
-                  <td>
+                  <td data-label="Role"><span className={`role-badge role-${p.role}`}>{p.role}</span></td>
+                  <td data-label="Department">{p.department || "-"}</td>
+                  <td data-label="Manager">{p.managerId ? nameOf(p.managerId) : "-"}</td>
+                  <td data-label="Status"><span className={`ue-chip ue-${p.status}`}>{statusText[p.status]}</span></td>
+                  <td data-label="Actions">
                     {user.role === "admin" && (
                       <div className="ue-actions">
                         <button onClick={() => openEdit(p)} aria-label={`Edit ${p.name}`} title="Edit"><FiEdit2 /></button>

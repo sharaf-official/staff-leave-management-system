@@ -2,9 +2,11 @@ import { Router } from "express";
 import { pool } from "../db.js";
 import { requireAuth, requireRole } from "../middleware/auth.js";
 import { notify } from "../notify.js";
+import { requirePlan } from "../plans.js";
 
 const router = Router();
 router.use(requireAuth);
+router.use(requirePlan("announcements")); // Plus and Premium only
 
 // everyone in the company can read
 router.get("/", async (req, res) => {

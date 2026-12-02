@@ -1,150 +1,151 @@
+import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import {
-  FiCheck, FiX, FiUsers, FiZap, FiAward, FiArrowRight, FiClock, FiRefreshCw, FiShield, FiHeadphones,
-} from "react-icons/fi";
+import { FiCheck, FiX, FiArrowRight, FiChevronDown } from "react-icons/fi";
+import { useAuth } from "../context/AuthContext";
 import { PLANS, COMPARE, formatPrice, perMonth } from "../data/plans";
 import "./pricing.css";
 
-const ICONS = { basic: FiUsers, plus: FiZap, premium: FiAward };
-
-const HOW = [
-  ["1", "Choose a plan", "Pick Basic, Plus or Premium."],
-  ["2", "Register your company", "Add your company, admin and manager."],
-  ["3", "Start managing leave", "Sign in and invite your team."],
-];
-
-const PERKS = [
-  [FiClock, "One yearly price", "No hidden fees"],
-  [FiRefreshCw, "Change anytime", "Upgrade or downgrade"],
-  [FiShield, "Secure by design", "Role-based access"],
-  [FiHeadphones, "Friendly support", "From Sri Lanka"],
-];
-
 const FAQ = [
-  ["Is the Basic plan really free?", "Yes. Basic is free forever for teams of up to 10 employees. You can upgrade whenever your company grows."],
-  ["How does billing work?", "Plans are billed once per year. Basic is free forever, and Plus and Premium are paid once for the whole year."],
-  ["Can I change my plan later?", "Yes. An admin can upgrade or downgrade from the Billing page at any time."],
-  ["Which payment methods are supported?", "Card, bank transfer and mobile wallet. In this project the payment screen is a demonstration only and no real money is charged."],
+  ["Is the Basic plan really free?", "Yes. Basic is free forever for teams of up to 10 employees."],
+  ["How does billing work?", "Plus and Premium are paid once per year. No monthly charges, no hidden fees."],
+  ["Can I change my plan later?", "Yes. An admin can upgrade or downgrade at any time."],
+  ["Which payment methods work?", "Card, bank transfer and mobile wallet. In this project payment is a demonstration only, so no real money is charged."],
 ];
 
-const cell = (v) =>
-  v === true ? <FiCheck className="yes" aria-label="Included" /> :
-  v === false ? <FiX className="no" aria-label="Not included" /> : v;
+const lim = (n) => (n === Infinity ? "Unlimited" : n);
+const mark = (v) =>
+  v === true ? <i className="pn-on"><FiCheck /></i> :
+  v === false ? <i className="pn-off"><FiX /></i> : <em>{v}</em>;
 
-const lim = (n) => (n === Infinity ? "∞" : n);
+// Where a plan button goes: new visitors register, a signed-in company changes plan on the Billing page.
+function PlanButton({ user, planId, className, children }) {
+  if (!user) return <Link to={`/register-company?plan=${planId}`} className={className}>{children}</Link>;
+  if (user.role === "admin") return <Link to={`/billing?plan=${planId}`} className={className}>{children}</Link>;
+  return <span className={`${className} pn-disabled`}>Ask your admin to change the plan</span>;
+}
 
 export default function Pricing() {
+  const { user } = useAuth();
+  const [openPlan, setOpenPlan] = useState(null);
+  const [openFaq, setOpenFaq] = useState(null);
+  const rootRef = useRef(null);
+
+  useEffect(() => {
+    const els = rootRef.current ? rootRef.current.querySelectorAll(".pn-rv") : [];
+    if (typeof IntersectionObserver === "undefined") {
+      els.forEach((el) => el.setAttribute("data-in", "1"));
+      return undefined;
+    }
+    const io = new IntersectionObserver(
+      (entries) => entries.forEach((e) => {
+        if (e.isIntersecting) { e.target.setAttribute("data-in", "1"); io.unobserve(e.target); }
+      }),
+      { threshold: 0.12 }
+    );
+    els.forEach((el) => io.observe(el));
+    return () => io.disconnect();
+  }, []);
+
   return (
-    <div className="pr-page">
-      <div className="pr-glow g1" aria-hidden="true" />
-      <div className="pr-glow g2" aria-hidden="true" />
+    <div className="pn" ref={rootRef}>
+      <section className="pn-top">
+        <div className="pn-top-in">
+          <p className="pn-kicker">Leave Nest pricing</p>
+          <h1>Pay once a year.<br />Manage leave all year.</h1>
+          <p className="pn-lead">Three plans, one yearly price in LKR. Start on Basic for free and move up when your team grows.</p>
+        </div>
+      </section>
 
-      <div className="pr-wrap">
-        <section className="pr-hero">
-          <span className="pr-pill">Simple yearly pricing</span>
-          <h1>Pick the plan that <span>fits your team</span></h1>
-          <p>Start free and upgrade when you grow. One yearly price and no hidden fees.</p>
-          <ol className="pr-how">
-            {HOW.map(([n, t, d]) => (
-              <li key={n}><b>{n}</b><span><strong>{t}</strong><small>{d}</small></span></li>
-            ))}
-          </ol>
-        </section>
+      <main className="pn-body">
+        <div className="pn-list">
+          {PLANS.map((p, i) => (
+            <article key={p.id} className={`pn-row pn-rv ${p.badge === "Most popular" ? "hot" : ""} ${openPlan === p.id ? "open" : ""}`} style={{ "--d": `${i * 120}ms` }}>
+              <div className="pn-num">0{i + 1}</div>
 
-        <section className="pr-grid" aria-label="Plans">
-          {PLANS.map((p, i) => {
-            const Icon = ICONS[p.id];
-            return (
-              <article key={p.id} className={`pr-card ${p.badge === "Most popular" ? "pop" : ""}`} style={{ animationDelay: `${i * 90}ms` }}>
-                {p.badge && <span className="pr-badge">{p.badge}</span>}
-                <div className="pr-icon"><Icon /></div>
-                <h3>{p.name}</h3>
-                <p className="pr-tag">{p.tagline}</p>
-
-                <div className="pr-price">
-                  <span className="pr-amt">{p.price === 0 ? "Free" : formatPrice(p.price)}</span>
-                  {p.price > 0 && <span className="pr-per">/ year</span>}
+              <div className="pn-info">
+                <div className="pn-title">
+                  <h2>{p.name}</h2>
+                  {p.badge && <span className="pn-tagpill">{p.badge}</span>}
                 </div>
-                <p className="pr-sub">{p.price === 0 ? "Free forever" : `${perMonth(p.price)}`}</p>
-
-                <div className="pr-stats">
-                  <div><b>{lim(p.limits.employees)}</b><small>Employees</small></div>
-                  <div><b>{lim(p.limits.leaveTypes)}</b><small>Leave types</small></div>
-                  <div><b>{lim(p.limits.departments)}</b><small>Departments</small></div>
-                </div>
-
-                <ul className="pr-list">
-                  {p.features.map((f) => (
-                    <li key={f}><span className="pr-tick"><FiCheck /></span><span>{f}</span></li>
-                  ))}
+                <p>{p.tagline}</p>
+                <ul className="pn-chips">
+                  <li><b>{lim(p.limits.employees)}</b> employees</li>
+                  <li><b>{lim(p.limits.leaveTypes)}</b> leave types</li>
+                  <li><b>{lim(p.limits.departments)}</b> departments</li>
                 </ul>
+                <button
+                  type="button"
+                  className="pn-toggle"
+                  aria-expanded={openPlan === p.id}
+                  onClick={() => setOpenPlan(openPlan === p.id ? null : p.id)}
+                >
+                  What is included <FiChevronDown />
+                </button>
+                <div className="pn-panel" aria-hidden={openPlan !== p.id}>
+                  <div>
+                    <ul>
+                      {p.features.map((f, k) => (
+                        <li key={f} style={{ "--k": k }}><FiCheck />{f}</li>
+                      ))}
+                    </ul>
+                  </div>
+                </div>
+              </div>
 
-                <Link to={`/register-company?plan=${p.id}`} className="pr-btn">
-                  {p.price === 0 ? "Start for free" : `Get ${p.name}`} <FiArrowRight />
-                </Link>
-              </article>
-            );
-          })}
-        </section>
-
-        <section className="pr-perks">
-          {PERKS.map(([Icon, t, d]) => (
-            <div key={t}><Icon /><span><b>{t}</b><small>{d}</small></span></div>
+              <div className="pn-buy">
+                <div className="pn-price">
+                  <strong>{p.price === 0 ? "Free" : formatPrice(p.price)}</strong>
+                  <span>{p.price === 0 ? "forever" : `per year · ${perMonth(p.price)}`}</span>
+                </div>
+                <PlanButton user={user} planId={p.id} className="pn-go">
+                  {user
+                    ? (p.id === user.plan ? "Your current plan" : `Switch to ${p.name}`)
+                    : (p.price === 0 ? "Start free" : `Get ${p.name}`)} <FiArrowRight />
+                </PlanButton>
+              </div>
+            </article>
           ))}
-        </section>
+        </div>
 
-        <section className="pr-section">
-          <h2>Compare plans</h2>
-          <p className="pr-lead">Everything side by side, so you can choose with confidence.</p>
-          <div className="pr-table-wrap">
-            <table className="pr-table">
-              <thead>
-                <tr>
-                  <th scope="col">Feature</th>
-                  {PLANS.map((p) => <th scope="col" key={p.id} className={p.id === "plus" ? "hl" : ""}>{p.name}</th>)}
-                </tr>
-              </thead>
-              <tbody>
-                {COMPARE.map((row) => (
-                  <tr key={row[0]}>
-                    <td>{row[0]}</td>
-                    <td>{cell(row[1])}</td><td className="hl">{cell(row[2])}</td><td>{cell(row[3])}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </section>
-
-        <section className="pr-section">
-          <h2>Frequently asked questions</h2>
-          <p className="pr-lead">Quick answers before you get started.</p>
-          <div className="pr-faq">
-            {FAQ.map(([q, a]) => (
-              <details key={q}><summary>{q}</summary><p>{a}</p></details>
+        <section className="pn-sec pn-rv">
+          <h2>Feature by feature</h2>
+          <div className="pn-cmp">
+            <div className="pn-cmp-h"><span /><b>Basic</b><b>Plus</b><b>Premium</b></div>
+            {COMPARE.map((r, i) => (
+              <div className="pn-cmp-r" key={r[0]} style={{ "--k": i }}>
+                <span>{r[0]}</span>
+                <div>{mark(r[1])}</div><div>{mark(r[2])}</div><div>{mark(r[3])}</div>
+              </div>
             ))}
           </div>
         </section>
 
-        <section className="pr-cta">
-          <h2>Ready to simplify leave management?</h2>
-          <p>Register your company in about two minutes. Start on Basic and upgrade whenever you like.</p>
-          <div className="pr-cta-btns">
-            <Link to="/register-company?plan=basic" className="pr-btn white">Start for free <FiArrowRight /></Link>
-            <Link to="/register-company?plan=plus" className="pr-btn ghost">Get Plus</Link>
+        <section className="pn-sec pn-rv">
+          <h2>Common questions</h2>
+          <div className="pn-faq">
+            {FAQ.map(([q, a], i) => (
+              <div key={q} className={`pn-q ${openFaq === i ? "open" : ""}`}>
+                <button type="button" aria-expanded={openFaq === i} onClick={() => setOpenFaq(openFaq === i ? null : i)}>
+                  {q}<FiChevronDown />
+                </button>
+                <div className="pn-panel" aria-hidden={openFaq !== i}><div><p>{a}</p></div></div>
+              </div>
+            ))}
           </div>
-          <small className="pr-cta-note">Basic is free forever, no card needed · Upgrade anytime</small>
         </section>
 
-        <footer className="pr-footer">
-          <nav className="pr-footer-links">
-            <Link to="/login">Sign in</Link>
-            <Link to="/register-company">Register company</Link>
-            <a href="#top" onClick={(e) => { e.preventDefault(); window.scrollTo({ top: 0, behavior: "smooth" }); }}>Back to top</a>
-          </nav>
+        <footer className="pn-foot pn-rv">
+          {user ? (
+            <nav><Link to={user.role === "admin" ? "/billing" : "/dashboard"}>{user.role === "admin" ? "Go to Billing & Plan" : "Back to dashboard"}</Link></nav>
+          ) : (
+            <>
+              <Link to="/register-company?plan=basic" className="pn-go big">Start free <FiArrowRight /></Link>
+              <nav><Link to="/login">Sign in</Link></nav>
+            </>
+          )}
           <p>Demo project: payments are for demonstration only. © 2026 Leave Nest.</p>
         </footer>
-      </div>
+      </main>
     </div>
   );
 }

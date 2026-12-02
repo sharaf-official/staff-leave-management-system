@@ -1590,3 +1590,35 @@ body { background: radial-gradient(900px 420px at 100% -10%, #d6e6ff 0%, transpa
 }
 
 
+/* ===== LOGIN: small-screen overflow fix ===== */
+.lg-page.ln-page { max-width: 100vw; overflow-x: hidden; }
+.ln-page .ln-brand, .ln-page .ln-wrap, .ln-page .ln-card, .ln-page .lg-fieldset { min-width: 0; }
+.ln-page .lg-fieldset { border: 0; margin: 0; padding: 0; width: 100%; }
+
+@media (max-width: 1000px) {
+  .ln-page .ln-main { grid-template-columns: minmax(0, 1fr); justify-items: stretch; }
+  .ln-page .ln-brand { width: 100%; }
+  .ln-page .ln-wrap { width: 100%; }
+  .ln-page .ln-card { max-width: 520px; margin: 0 auto; }
+}
+
+@media (max-width: 520px) {
+  .ln-page .ln-main { padding: 24px 14px 32px; gap: 20px; }
+  .ln-page .ln-logo { width: min(68vw, 260px); }
+  .ln-page .ln-tags { font-size: 10.5px; letter-spacing: 0.14em; gap: 8px; }
+  .ln-page .ln-motto { font-size: 15px; gap: 10px; margin-top: 12px; }
+  .ln-page .ln-wrap { padding-top: 30px; }
+  .ln-page .ln-card { padding: 50px 16px 20px; border-radius: 22px; }
+  .ln-page .ln-badge { width: 64px; height: 64px; top: -32px; font-size: 26px; }
+  .ln-page .ln-card h1 { font-size: 26px; }
+  .ln-page .ln-sub { font-size: 14px; margin-bottom: 20px; }
+  .ln-page .ln-input { height: 52px; padding: 0 14px; gap: 10px; }
+  .ln-page .ln-input input { font-size: 15px; }
+  .ln-page .ln-row { flex-wrap: wrap; row-gap: 8px; }
+  .ln-page .ln-check, .ln-page .ln-link { font-size: 14px; }
+  .ln-page .ln-submit { height: 52px; font-size: 17px; }
+  .ln-page .ln-company { padding: 12px 14px; gap: 10px; border-radius: 20px; }
+  .ln-page .ln-company-text b { font-size: 15px; }
+  .ln-page .ln-company-text small { font-size: 12px; }
+  .ln-page .ln-footer { padding-bottom: 96px; }
+}

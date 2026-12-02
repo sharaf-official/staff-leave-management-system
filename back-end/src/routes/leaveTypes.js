@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { pool } from "../db.js";
 import { requireAuth, requireRole } from "../middleware/auth.js";
+import { limitError } from "../plans.js";
 
 const router = Router();
 router.use(requireAuth);
@@ -33,6 +34,9 @@ router.get("/", async (req, res) => {
 router.post("/", requireRole("admin"), async (req, res) => {
   const v = check(req.body);
   if (v.error) return res.status(400).json({ message: v.error });
+  await list(req.auth.companyId); // make sure the default types exist before counting
+  const planMsg = await limitError(req.auth.companyId, "leaveTypes");
+  if (planMsg) return res.status(403).json({ code: "PLAN_LIMIT", message: planMsg });
   try {
     await pool.query("INSERT INTO leave_types (company_id, name, days) VALUES (?,?,?)", [req.auth.companyId, v.name, v.days]);
     res.status(201).json({ ok: true });

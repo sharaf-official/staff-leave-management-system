@@ -13,6 +13,7 @@ import companyRoutes from "./routes/company.js";
 import announcementsRoutes from "./routes/announcements.js";
 import holidaysRoutes from "./routes/holidays.js";
 import registerCompanyRoutes from "./routes/registerCompany.js";
+import billingRoutes from "./routes/billing.js";
 
 const app = express();
 app.set("trust proxy", 1);
@@ -47,6 +48,7 @@ app.use("/api/company", companyRoutes);
 app.use("/api/announcements", announcementsRoutes);
 app.use("/api/holidays", holidaysRoutes);
 app.use("/api/register-company", registerCompanyRoutes);
+app.use("/api/billing", billingRoutes);
 
 app.use((err, _req, res, _next) => {
   console.error(err);

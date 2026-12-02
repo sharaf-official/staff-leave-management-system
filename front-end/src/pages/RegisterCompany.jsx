@@ -10,6 +10,7 @@ import PlanPicker from "../components/PlanPicker";
 import PaymentStep from "../components/PaymentStep";
 import { emptyPay, validatePay, payPayload, fmtDate } from "../data/payment";
 import { PLANS, getPlan, formatPrice, perMonth } from "../data/plans";
+import "./register.css";
 
 const STEP_DEFS = {
   company: { label: "Company", icon: FiBriefcase },
@@ -161,13 +162,6 @@ export default function RegisterCompany() {
 
   const err = (key) => errors[key] && <p className="rc-err">{errors[key]}</p>;
 
-  const brand = (
-    <div className="lg-brand">
-      <span className="lg-logo"><Logo size={20} /></span>
-      <span className="lg-brand-text"><b>Leave Nest</b><small>Staff Leave Management System</small></span>
-    </div>
-  );
-
   const shapes = (
     <div className="lg-bg" aria-hidden="true">
       <span className="lg-shape lg-pill p1" /><span className="lg-shape lg-pill p2" />
@@ -264,31 +258,48 @@ export default function RegisterCompany() {
 
   /* ---------- wizard ---------- */
   return (
-    <div className="lg-page rc-page">
-      {shapes}
-      <main className="lg-center solo">
-        <div className="lg-card rc-card">
-          {brand}
-          <span className="lg-eyebrow">Register your company</span>
-          <h1>Set up Leave Nest</h1>
-          {planFromLink && (
-            <div className="pr-banner">
-              <span>Selected plan: <b>{getPlan(plan).name}</b> · {getPlan(plan).price === 0 ? "Free" : `${formatPrice(getPlan(plan).price)} / year`}</span>
-              <Link to="/pricing">Change plan</Link>
-            </div>
-          )}
+    <div className="lg-page rc-page rg-page">
+      <div className="rg-shell">
+        <aside className="rg-side">
+          <Link to="/login" className="rg-brand">
+            <span className="rg-logo"><Logo size={22} /></span>
+            <span><b>Leave Nest</b><small>Staff Leave Management</small></span>
+          </Link>
 
-          <ol className="rc-steps" aria-label="Registration progress">
+          <div className="rg-intro">
+            <h1>Set up your company<br /><em>in a few minutes</em></h1>
+            <p>Create your workspace, add an admin and a manager, and your team can start requesting leave today.</p>
+          </div>
+
+          <ol className="rg-steps" aria-label="Registration progress">
             {steps.map((s, i) => (
               <li key={s.label} className={i === step ? "on" : i < step ? "done" : ""} aria-current={i === step ? "step" : undefined}>
-                <span>{i < step ? <FiCheck /> : <s.icon />}</span>
-                <small>{s.label}</small>
+                <span className="rg-dot">{i < step ? <FiCheck /> : <s.icon />}</span>
+                <span className="rg-lab"><b>{s.label}</b><small>Step {i + 1} of {steps.length}</small></span>
               </li>
             ))}
           </ol>
 
+          <div className="rg-plan">
+            <small>Your plan</small>
+            <div>
+              <b>{getPlan(plan).name}</b>
+              <span>{getPlan(plan).price === 0 ? "Free" : `${formatPrice(getPlan(plan).price)} / year`}</span>
+            </div>
+            {planFromLink && <Link to="/pricing">Change plan</Link>}
+          </div>
+        </aside>
+
+        <section className="lg-card rc-card rg-card">
+          <div className="rg-bar" aria-hidden="true"><i style={{ width: `${((step + 1) / steps.length) * 100}%` }} /></div>
+          <div className="rg-head">
+            <span className="rg-eyebrow">Step {step + 1} of {steps.length}</span>
+            <h2>{steps[step].label === "Review" ? "Review and confirm" : steps[step].label === "Payment" ? "Secure your plan" : `${steps[step].label} details`}</h2>
+          </div>
+
           {formError && <div className="lg-error" role="alert"><FiAlertCircle /> {formError}</div>}
 
+          <div className="rg-pane" key={step}>
           {step === 0 && (
             <div className="rc-grid">
               <div className="rc-field rc-wide"><label htmlFor="c-name">Company name</label>
@@ -373,6 +384,8 @@ export default function RegisterCompany() {
             <PaymentStep plan={plan} pay={pay} setPay={setPay} errors={errors} setErrors={setErrors} companyName={company.name} />
           )}
 
+          </div>
+
           <div className="rc-nav">
             {step > 0 ? (
               <button type="button" className="rc-back" onClick={() => { setStep(step - 1); setFormError(""); }}><FiArrowLeft /> Back</button>
@@ -387,8 +400,8 @@ export default function RegisterCompany() {
               </button>
             )}
           </div>
-        </div>
-      </main>
+        </section>
+      </div>
     </div>
   );
 }
