@@ -18,7 +18,7 @@ export const FEATURE_PLAN = {
   announcements: "plus",
   outbox: "plus",
   reports: "plus",
-  pdfExport: "premium",
+  pdfExport: "plus",
 };
 
 // A paid plan that has run past plan_ends_at counts as basic.
