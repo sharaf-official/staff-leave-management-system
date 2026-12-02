@@ -36,7 +36,7 @@ export const PLANS = [
       "Everything in Basic",
       "Company announcements",
       "Email invitations and email outbox",
-      "Leave reports",
+      "Leave reports with PDF export",
       "Up to 10 leave types and departments",
       "Email support",
     ],
@@ -52,7 +52,6 @@ export const PLANS = [
     features: [
       "Unlimited employees",
       "Everything in Plus",
-      "Reports with PDF export",
       "Unlimited leave types and departments",
       "Priority support",
       "Early access to new features",
@@ -85,7 +84,7 @@ export const COMPARE = [
   ["Announcements", false, true, true],
   ["Email invitations and outbox", false, true, true],
   ["Leave reports", false, true, true],
-  ["Reports PDF export", false, false, true],
+  ["Reports PDF export", false, true, true],
   ["Support", "Community", "Email", "Priority"],
   ["Billing", "Free", "Yearly", "Yearly"],
 ];
