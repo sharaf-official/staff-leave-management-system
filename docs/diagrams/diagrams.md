@@ -1,10 +1,10 @@
 # Leave Nest: Staff Leave Management System - Diagrams
 
-These diagrams are written in Mermaid, so they render automatically when this file is viewed on GitHub. To use them in a report or slides, take a screenshot of each diagram or paste the code into https://mermaid.live and export as PNG/SVG.
+Final version, December 2026. The diagrams are written in Mermaid, so they render automatically on GitHub. PNG copies are in this folder.
 
 ---
 
-## 1. Use Case Diagram (equivalent model)
+## 1. Use Case Diagram
 
 ```mermaid
 flowchart LR
@@ -13,9 +13,10 @@ flowchart LR
     M([Manager])
     A([Admin])
     EM([Email service])
+    PAY([Demo payment step])
 
     subgraph SYS[Leave Nest]
-        UC0(Register company)
+        UC0(Register company and choose plan)
         UC1(Login / Logout)
         UC1b(Change password at first login)
         UC2(Apply for leave)
@@ -31,6 +32,11 @@ flowchart LR
         UC12(View all requests and reports)
         UC13(Send email notification)
         UC14(View email outbox)
+        UC15(View notifications)
+        UC16(Post announcement)
+        UC17(View holidays)
+        UC18(Export report as PDF)
+        UC19(View billing, change plan, see invoices)
     end
 
     R --> UC0
@@ -40,14 +46,15 @@ flowchart LR
     E --> UC4
     E --> UC5
     E --> UC6
-    E --> UC14
+    E --> UC15
+    E --> UC17
 
     M --> UC1
     M --> UC2
-    M --> UC3
-    M --> UC4
     M --> UC7
     M --> UC8
+    M --> UC15
+    M --> UC16
     M --> UC14
 
     A --> UC1
@@ -56,12 +63,17 @@ flowchart LR
     A --> UC11
     A --> UC12
     A --> UC14
+    A --> UC16
+    A --> UC18
+    A --> UC19
 
     UC0 -.->|includes| UC13
     UC9 -.->|includes| UC13
     UC2 -.->|includes| UC13
     UC8 -.->|includes| UC13
     UC1 -.->|extends| UC1b
+    UC0 -.->|includes| PAY
+    UC19 -.->|includes| PAY
     UC13 --- EM
 ```
 
@@ -71,122 +83,39 @@ flowchart LR
 
 ```mermaid
 erDiagram
-    COMPANIES ||--o{ DEPARTMENTS : "has"
-    COMPANIES ||--o{ USERS : "employs"
-    COMPANIES ||--o{ LEAVE_TYPES : "defines"
-    COMPANIES ||--o{ LEAVE_REQUESTS : "owns"
-    COMPANIES ||--o{ EMAIL_LOGS : "owns"
-    DEPARTMENTS ||--o{ USERS : "has"
-    USERS ||--o{ USERS : "manages"
-    USERS ||--o| EMPLOYEE_PROFILES : "has"
-    USERS ||--o{ LEAVE_REQUESTS : "submits"
-    USERS ||--o{ LEAVE_REQUESTS : "reviews"
-    USERS ||--o{ LEAVE_BALANCES : "owns"
-    USERS ||--o{ EMAIL_LOGS : "receives"
-    LEAVE_TYPES ||--o{ LEAVE_REQUESTS : "categorises"
-    LEAVE_TYPES ||--o{ LEAVE_BALANCES : "defines"
-
-    COMPANIES {
-        INT id PK
-        VARCHAR name
-        VARCHAR registration_no
-        VARCHAR industry
-        VARCHAR size_range
-        VARCHAR phone
-        VARCHAR email
-        VARCHAR address
-        VARCHAR city
-        VARCHAR country
-        BOOLEAN is_demo
-        DATETIME created_at
-    }
-
-    DEPARTMENTS {
-        INT id PK
-        INT company_id FK
-        VARCHAR name
-        DATETIME created_at
-    }
-
-    USERS {
-        INT id PK
-        INT company_id FK
-        VARCHAR name
-        VARCHAR email "unique"
-        VARCHAR password_hash
-        ENUM role "employee, manager, admin"
-        INT department_id FK
-        INT manager_id FK
-        ENUM status "invited, active, disabled"
-        BOOLEAN must_change_password
-        DATETIME temp_password_expires_at
-        DATETIME created_at
-    }
-
-    EMPLOYEE_PROFILES {
-        INT id PK
-        INT user_id FK
-        VARCHAR phone
-        VARCHAR address
-        VARCHAR emergency_contact
-        VARCHAR photo_url
-    }
-
-    LEAVE_TYPES {
-        INT id PK
-        INT company_id FK
-        VARCHAR name
-        INT days_per_year
-        DATETIME created_at
-    }
-
-    LEAVE_BALANCES {
-        INT id PK
-        INT user_id FK
-        INT leave_type_id FK
-        INT year
-        DECIMAL remaining_days
-    }
-
-    LEAVE_REQUESTS {
-        INT id PK
-        INT company_id FK
-        INT user_id FK
-        INT leave_type_id FK
-        DATE start_date
-        DATE end_date
-        DECIMAL total_days
-        TEXT reason
-        ENUM status "pending, approved, rejected, cancelled"
-        INT reviewed_by FK
-        TEXT review_comment
-        DATETIME reviewed_at
-        DATETIME created_at
-    }
-
-    EMAIL_LOGS {
-        INT id PK
-        INT company_id FK
-        INT to_user_id FK
-        ENUM type "invitation, leave_request, decision"
-        VARCHAR to_email
-        VARCHAR subject
-        TEXT body
-        ENUM status "sent, failed"
-        DATETIME created_at
-    }
+  COMPANIES ||--o{ USERS : has
+  COMPANIES ||--o{ DEPARTMENTS : has
+  COMPANIES ||--o{ LEAVE_TYPES : defines
+  COMPANIES ||--o{ LEAVE_REQUESTS : owns
+  COMPANIES ||--o{ NOTIFICATIONS : owns
+  COMPANIES ||--o{ ANNOUNCEMENTS : owns
+  COMPANIES ||--o{ EMAIL_LOG : owns
+  COMPANIES ||--o{ PAYMENTS : pays
+  USERS ||--o{ USERS : manages
+  USERS ||--o{ LEAVE_REQUESTS : submits
+  USERS ||--o{ NOTIFICATIONS : receives
+  USERS ||--o{ ANNOUNCEMENTS : posts
+  COMPANIES { int id PK string name string plan date plan_ends_at }
+  USERS { int id PK int company_id FK string email string role int manager_id FK }
+  LEAVE_REQUESTS { int id PK int company_id FK int user_id FK string leave_type date start_date decimal days string status }
+  PAYMENTS { int id PK int company_id FK string plan int amount string invoice_no }
+  DEPARTMENTS { int id PK int company_id FK string name }
+  LEAVE_TYPES { int id PK int company_id FK string name int days }
+  NOTIFICATIONS { int id PK int user_id FK string title bool is_read }
+  ANNOUNCEMENTS { int id PK int author_id FK string title }
+  EMAIL_LOG { int id PK int company_id FK string to_email string subject }
 ```
 
-### Entities and relationships (summary)
+### Tables (9)
 
-- A **company** is the tenant: departments, users, leave types, leave requests and email logs all carry its `company_id`, so one company can never read another's data.
-- A **department** has many **users**; each user belongs to one department.
-- A **user** has at most one **employee profile** (phone, address, emergency contact, photo) that the employee edits; email, role, department and manager stay admin-controlled.
-- An **email log** records every invitation, leave-request and decision email.
-- A **user** may manage many other users (self-relationship via `manager_id`).
-- A **user** submits many **leave requests**; a request is reviewed by one manager/admin (`reviewed_by`).
-- A **leave type** is used by many leave requests and balances.
-- A **leave balance** links one user, one leave type and one year (unique combination).
+- **companies**: one row per tenant, with the plan and the date the plan ends. Every other table is linked to a company, so one company never sees another's data.
+- **users**: admin, manager and employee accounts (hashed password, role, manager, status).
+- **departments** and **leave_types**: company settings. Plan limits apply to both.
+- **leave_requests**: each request, its dates, days, status and manager comment.
+- **notifications**: in-app bell messages for a user.
+- **announcements**: posts by a manager or admin (Plus and Premium).
+- **email_log**: every email sent, shown on the Email Outbox page.
+- **payments**: demo payments with invoice number (method and last four digits only).
 
 ---
 
@@ -195,50 +124,37 @@ erDiagram
 ```mermaid
 flowchart TB
     subgraph CLIENT[Presentation tier: Browser]
-        UI[React SPA<br/>React Router, Axios<br/>Form validation]
+        UI[React 19 + Vite SPA<br/>React Router, Context API<br/>Hosted on Hostinger public_html]
     end
 
-    subgraph SERVER[Application tier: Node.js + Express REST API]
-        MW[Middleware<br/>CORS, JWT auth, role check, company scope, validation, rate limit]
-        RT[Routes]
-        CT[Controllers]
-        SV[Services<br/>business logic]
-        MD[Models / data access]
-        MW --> RT --> CT --> SV --> MD
+    subgraph SERVER[Application tier: Node.js + Express 5 REST API on Vercel]
+        MW[Middleware<br/>Helmet, CORS, rate limit, JWT auth, role check, company scope, plan check]
+        RT[Route modules<br/>auth, users, leaves, departments, leave types,<br/>announcements, notifications, billing, reports]
+        HP[Helpers<br/>plans.js limits and locks, email, validation]
+        MW --> RT --> HP
     end
 
     subgraph DATA[Data tier]
-        DB[(MySQL database)]
+        DB[(MySQL on Hostinger<br/>9 tables, mysql2 pool)]
     end
 
     EXT[Email service<br/>Nodemailer + Gmail SMTP]
 
     UI -- "HTTPS, JSON, JWT" --> MW
-    MD -- "SQL queries" --> DB
-    SV -- "send notification" --> EXT
+    HP -- "parameterised SQL" --> DB
+    HP -- "send email" --> EXT
 ```
-
-### Component responsibilities
 
 | Component | Responsibility |
 |---|---|
-| React front end | Display pages, collect input, client-side validation, call the API |
-| Express API | Authentication, authorisation, server-side validation, business logic, error handling |
-| MySQL | Persistent storage, constraints and relationships |
-| Email service | Send invitation, leave-request and decision emails |
-
-### How components communicate
-
-1. The browser sends HTTPS requests with JSON to the Express API; the JWT is sent in the `Authorization` header.
-2. Middleware verifies the token and the user's role, then validates the input.
-3. Controllers call services, which apply business rules and use models to query MySQL.
-4. The API returns a JSON response with a status code; the front end updates the UI.
-5. Middleware adds the user's `company_id` to every query (tenant isolation).
-6. Emails are triggered by company registration and employee creation (invitation with temporary password), by a new leave request (to the manager) and by approval/rejection (to the employee). Each email is saved in `email_logs`.
+| React front end | Pages, forms, client-side validation, calls the API with the JWT |
+| Express API | Authentication, role checks, plan limits and locks, validation, business logic |
+| MySQL | Storage, constraints and relationships |
+| Email service | Invitation, leave request and decision emails |
 
 ---
 
-## 4. Leave Request Flow (supporting model)
+## 4. Leave Request Flow
 
 ```mermaid
 sequenceDiagram
@@ -249,23 +165,23 @@ sequenceDiagram
     actor Mgr as Manager
 
     Emp->>UI: Fill and submit leave form
-    UI->>API: POST /api/leaves (JWT)
+    UI->>API: Submit leave request (JWT)
     API->>DB: Check balance and overlapping dates
     DB-->>API: OK
     API->>DB: Insert request (status = pending)
+    API-->>Mgr: Email and in-app notification
     API-->>UI: 201 Created
     Mgr->>UI: Open pending requests
-    UI->>API: GET /api/leaves/pending
-    Mgr->>UI: Approve with comment
-    UI->>API: PATCH /api/leaves/:id/approve
-    API->>DB: Update status and deduct balance
-    API-->>Emp: Email notification
+    Mgr->>UI: Approve or reject with comment
+    UI->>API: Send decision
+    API->>DB: Update status and balance
+    API-->>Emp: Email and in-app notification
     API-->>UI: 200 OK
 ```
 
 ---
 
-## 5. Company Onboarding Flow (supporting model)
+## 5. Company Onboarding Flow (with plan and payment)
 
 ```mermaid
 sequenceDiagram
@@ -276,35 +192,69 @@ sequenceDiagram
     participant Mail as Email service
     actor Adm as Admin / Manager
 
-    Reg->>UI: Fill company, admin and manager details
-    UI->>API: POST /api/companies/register
-    API->>DB: Create company, admin and manager (temp passwords, status = invited)
+    Reg->>UI: Choose plan, enter company, admin and manager details
+    opt Paid plan (Plus or Premium)
+        Reg->>UI: Demo payment (test card)
+        Note over UI,API: Only method and last four digits are sent
+    end
+    UI->>API: Register company
+    API->>DB: Create company (plan, plan_ends_at), admin and manager (temporary passwords)
+    API->>DB: Save payment and invoice number
     API->>Mail: Send invitation emails
     API-->>UI: 201 Created
     Adm->>UI: Sign in with temporary password
-    UI->>API: POST /api/auth/login
+    UI->>API: Login
     API-->>UI: must_change_password = true
     Adm->>UI: Choose a new password
-    UI->>API: PATCH /api/auth/password
+    UI->>API: Change password
     API->>DB: Save hash, status = active
 ```
 
 ---
 
-## 6. Screen Navigation Map
+## 6. Plan Change and Plan Lock Flow
+
+```mermaid
+sequenceDiagram
+    actor Adm as Admin
+    participant UI as React UI
+    participant API as Express API
+    participant DB as MySQL
+
+    Adm->>UI: Open Billing and Plan, choose Plus, pay with test card
+    UI->>API: Change plan (plan, method, last4) with JWT
+    API->>DB: Count employees, leave types, departments
+    alt Usage is above the new plan limits
+        API-->>UI: 403 PLAN_LIMIT (downgrade refused)
+    else Allowed
+        API->>DB: Update plan and plan_ends_at (365 days), insert payment
+        API-->>UI: 200 OK with invoice number
+    end
+    Adm->>UI: Open Reports on a Basic company
+    UI->>API: Request reports
+    API-->>UI: 403 PLAN_REQUIRED (upgrade screen)
+```
+
+---
+
+## 7. Screen Navigation Map
 
 ```mermaid
 flowchart LR
-    L[Login] --> D[Role dashboard]
-    L --> RC[Register company] --> L
-    L --> FL[First login: set password] --> D
+    PR[Pricing] --> RC[Register company]
+    RC --> L[Login]
+    L --> FL[First login: set password] --> D[Role dashboard]
+    L --> D
     D --> AL[Apply leave]
     D --> H[My history]
-    D --> P[Profile]
+    D --> P[My profile]
+    D --> HO[Holidays]
     D --> O[Email outbox]
-    D --> AP[Team requests - manager]
+    D --> AN[Announcements]
+    D --> AP[Approvals - manager and admin]
     D --> U[Employees - admin]
     D --> DP[Departments - admin]
     D --> LT[Leave types - admin]
-    D --> RP[Reports - admin]
+    D --> RP[Reports and PDF - admin]
+    D --> B[Billing and plan - admin]
 ```
