@@ -1622,3 +1622,15 @@ body { background: radial-gradient(900px 420px at 100% -10%, #d6e6ff 0%, transpa
   .ln-page .ln-company-text small { font-size: 12px; }
   .ln-page .ln-footer { padding-bottom: 96px; }
 }
+
+
+
+/* Native dropdown list: follow the app theme */
+select option {
+  background-color: var(--card);
+  color: var(--text);
+}
+select option:checked {
+  background-color: var(--primary);
+  color: #ffffff;
+}
