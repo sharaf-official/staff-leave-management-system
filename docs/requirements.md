@@ -3,7 +3,7 @@
 
 **Programme:** HND in Computer Science | **Module:** Web Application Development
 **Assessment:** Full-Stack Web Application Development Project
-**Document:** Evaluation 1 – System Analysis and Project Planning
+**Document:** System Analysis and Project Planning (first written for Evaluation 1, updated for the final submission, December 2026)
 
 ---
 
@@ -51,12 +51,18 @@ Many organisations in Sri Lanka still handle leave using paper forms, emails or 
 - Email notification through an external service
 - Leave reports (filter by date, department, status)
 - Responsive user interface
+- Subscription plans (Basic, Plus, Premium) billed yearly in LKR, with limits on employees, departments and leave types
+- Demo payment step, invoices and a Billing & Plan page (plan change, downgrade checks, payment history)
+- Plan locks: Announcements, Email Outbox and Reports need Plus or higher; PDF export of reports needs Plus or higher (enforced by the server with 403)
+- Company announcements, in-app notifications and a company holidays calendar
+- Light and dark themes
 
 **Out of scope**
 - Payroll processing
 - Biometric attendance integration
 - Mobile native apps
-- Billing / subscription plans for companies
+- Real payment gateway (payment is a demo; PayHere sandbox is future work)
+- Automatic plan renewal reminders
 
 ## 6. Target Users and User Roles
 
@@ -96,6 +102,16 @@ Many organisations in Sri Lanka still handle leave using paper forms, emails or 
 | FR24 | Every email sent is recorded and can be viewed in an Email Outbox page (company-scoped) | Admin, Manager, Employee |
 | FR25 | All data is scoped by `company_id`; a user can only access data of their own company | System |
 | FR26 | Demo accounts are kept separate from real companies and cannot change the demo password | System |
+| FR27 | A company chooses a plan (Basic, Plus or Premium) when it registers | Company registrant |
+| FR28 | System enforces plan limits (employees, leave types, departments) and answers 403 PLAN_LIMIT when exceeded | System |
+| FR29 | System locks Announcements, Email Outbox and Reports on Basic and answers 403 PLAN_REQUIRED | System |
+| FR30 | Admin can upgrade or downgrade the plan on the Billing & Plan page; a downgrade is refused if usage is above the new limits | Admin |
+| FR31 | A demo payment step records only the method and last four digits; card number and CVC are never sent to the server | System |
+| FR32 | System creates an invoice (LN-year-number) and a payment history entry for every paid plan; a paid plan lasts 365 days and an expired plan counts as Basic | System |
+| FR33 | Admin and Manager can post announcements; all staff receive an in-app notification | Admin, Manager |
+| FR34 | Users see in-app notifications (bell) and can mark them as read | All |
+| FR35 | Admin can add company holidays; they are excluded from leave day calculation | Admin |
+| FR36 | Leave reports can be exported as PDF (Plus or Premium) | Admin |
 
 ## 8. Non-Functional Requirements
 
@@ -120,6 +136,8 @@ Many organisations in Sri Lanka still handle leave using paper forms, emails or 
 6. Email notifications and Email Outbox
 7. Admin management (employees, departments, leave types)
 8. Leave history, filters and reports
+9. Subscription plans, demo payment, invoices and plan locks
+10. Announcements, in-app notifications and holidays
 
 ## 10. Proposed Software Architecture
 
@@ -130,7 +148,7 @@ Many organisations in Sri Lanka still handle leave using paper forms, emails or 
 - **Data tier:** MySQL relational database (tenant-scoped by `company_id`)
 - **External service:** Email service (Nodemailer + SMTP)
 
-See `diagrams.md` for the architecture diagram.
+See the `docs/diagrams` folder for the architecture and ER diagrams.
 
 ## 11. Technology Stack and Justification
 
@@ -139,15 +157,17 @@ See `diagrams.md` for the architecture diagram.
 | Front end | React (Vite), React Router, Axios | Component-based UI, reusable components, large community; Vite gives fast builds; suited to dashboards and forms |
 | Back end | Node.js, Express.js | JavaScript on both client and server reduces learning overhead; lightweight and well suited to REST APIs |
 | Database | MySQL | Structured, relational data (users, requests, balances) with foreign keys and constraints; widely supported by hosting services |
-| Authentication | JWT + bcrypt | Stateless token authentication that scales; bcrypt provides secure password hashing |
+| Authentication and protection | JWT (8-hour sessions) + bcrypt, role middleware, login rate limit, Helmet, CORS | Stateless token authentication that scales; bcrypt provides secure password hashing; limits and headers reduce abuse |
 | Validation | express-validator (server), form validation (client) | Protects against invalid and malicious input on both sides |
 | Email | Nodemailer | Simple integration with SMTP services for notifications |
 | Version control | Git + GitHub | Source management and development history |
-| Deployment | Vercel (front end), Render/Railway (back end and database) | Free tiers, easy GitHub integration, environment variable support |
+| Deployment | Hostinger (React front end and MySQL database), Vercel (Express back end) | Existing hosting plan for the site and database; free Vercel tier with GitHub integration and environment variables for the API |
 | UI design | Figma (wireframes, hi-fi screens, prototype) | Design before coding; shareable prototype link |
 | Tools | VS Code, Postman, draw.io, Mermaid | Development, API testing, diagrams and wireframes |
 
-## 12. Initial Project Plan and Feature List
+## 12. Project Plan and Feature List
+
+Planned dates are kept as first written. The final report records what was delivered.
 
 | Evaluation | Date | Planned deliverables |
 |---|---|---|
@@ -166,4 +186,6 @@ See `diagrams.md` for the architecture diagram.
 | Time constraints | Follow weekly plan; keep scope realistic; start testing/documentation early |
 | Deployment issues | Deploy a basic version early (by E4) |
 | Multi-company data leaking between companies | `company_id` on every table and in every query; tested with two companies |
-| Secrets exposed | `.env` in `.gitignore`; use `.env.example` |
+| Secrets exposed | `.env` in `.gitignore`; use `.env.example`; passwords and keys rotated after the evaluation |
+| Plan limits bypassed from the browser | Limits and locks are checked on the server for every request, not only in the interface |
+| Card data exposure | Payment is a demo; only the method and last four digits are sent and stored |
